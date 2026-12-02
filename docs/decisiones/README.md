@@ -78,3 +78,4 @@ este índice es el sitio para buscarlas.
 70. [Modo cine (la tanda BA)](070-modo-cine.md)
 71. [La 1.3.0 (bienvenida, ajustes propios, historial, sitios opcionales, abrir con un clic y modo cine)](071-la-1-3-0.md)
 72. [La 1.4.0 (la letra a la par, su recorrido y la persiana)](072-la-1-4-0.md)
+73. [La 1.5.0 (más ligera: la ventana al abrirla y el zip sin comentarios)](073-la-1-5-0.md)

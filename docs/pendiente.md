@@ -39,3 +39,16 @@
   escritura sintética sobre los deslizadores de la página (ver «Saltos y
   volumen en Spotify»); del trío original de Spotify quedan fuera solo
   espectro, ecualizador y velocidad, que sí piden el audio en el grafo.
+
+## Para la 1.6.0 (anotado al cerrar la 1.5.0)
+
+- **Buy Me a Coffee**: un enlace discreto para quien quiera donar, en
+  Preferencias (cabecera o pie), al pie de la bienvenida junto a
+  «Privacidad» y, como mucho, pequeño al pie del menú. Nunca en la ventana
+  flotante ni como aviso que salte. Es un enlace externo: no recoge nada y
+  la política de privacidad no cambia. Falta el enlace del autor.
+- **La fila de mandos en ventanas pequeñas**: en la 1.5.0 se agrupó con
+  rayas; en tamaños estrechos, los menos usados podrían ir tras un «⋯».
+- **Más idiomas** (portugués, francés, alemán): unos 330 textos cada uno.
+- **Novedades al actualizar**: una marca discreta en el menú que lleve al
+  CHANGELOG, sin ventanas que salten.

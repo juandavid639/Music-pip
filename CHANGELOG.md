@@ -4,7 +4,7 @@ Todas las novedades visibles de Music PiP, versión a versión. El número
 es el mismo `version` del `manifest.json` y el mismo del zip que se sube
 a la Chrome Web Store. Formato inspirado en [Keep a Changelog](https://keepachangelog.com/es/).
 
-## [Sin publicar]
+## [1.5.0] — 2026-12-02
 
 ### Changed / Cambiado
 
@@ -19,6 +19,22 @@ a la Chrome Web Store. Formato inspirado en [Keep a Changelog](https://keepachan
 - **Descarga más pequeña**: la extensión se publica sin los comentarios
   del código (siguen en el código fuente), y el paquete pesa menos de la
   mitad.
+- **The "Back" button fits**: it used to read "Back to YouTube …", cut
+  off at every window size. It now says "Back"; hover it to see which
+  site it takes you to.
+- **El botón «Volver» ya cabe**: decía «Volver a YouTube …», cortado en
+  todos los tamaños de la ventana. Ahora dice «Volver»; al pasar el ratón
+  se ve a qué sitio lleva.
+- **Tidier small controls**: the row under the playback buttons is split
+  into three groups (shuffle and repeat, speed and timer, equalizer) with
+  a thin line between them.
+- **Mandos pequeños más ordenados**: la fila bajo los botones de
+  reproducción va en tres grupos (aleatorio y repetir, velocidad y
+  temporizador, ecualizador) con una raya fina entre ellos.
+- **The menu with no music shows where to go**: links to YouTube Music,
+  YouTube and Spotify instead of just "Nothing playing".
+- **El menú sin música dice adónde ir**: accesos a YouTube Music, YouTube
+  y Spotify en vez de solo «Sin reproducción».
 
 ## [1.4.0] — 2026-10-21
 
