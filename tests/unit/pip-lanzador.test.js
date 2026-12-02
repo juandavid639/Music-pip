@@ -41,6 +41,9 @@ function pagina() {
     "src/content/player-controller.js",
     "src/content/audio-spectrum.js",
     "src/shared/iconos.js",
+    "src/pip/calculos.js",
+    "src/pip/atajos.js",
+    "src/content/lanzador.js",
     "src/pip/pip.js"
   );
   return { win, doc: win.document, PipView: win.YTMPip.PipView };
@@ -156,6 +159,9 @@ function paginaConBotonAjeno(opciones = {}) {
     "src/content/player-controller.js",
     "src/content/audio-spectrum.js",
     "src/shared/iconos.js",
+    "src/pip/calculos.js",
+    "src/pip/atajos.js",
+    "src/content/lanzador.js",
     "src/pip/pip.js"
   );
   // La reinyeccion solo toca paginas ya cargadas (readyState "complete"),
@@ -215,6 +221,9 @@ test("REGRESION TANDA AF: sin Document PiP, open() dice «respaldo» y pide la v
     "src/content/player-controller.js",
     "src/content/audio-spectrum.js",
     "src/shared/iconos.js",
+    "src/pip/calculos.js",
+    "src/pip/atajos.js",
+    "src/content/lanzador.js",
     "src/pip/pip.js"
   );
   assert.strictEqual("documentPictureInPicture" in win, false, "premisa: jsdom no trae Document PiP");
@@ -237,6 +246,9 @@ test("...y con la extension recargada, open() dice «sin-extension» en vez de f
     "src/content/player-controller.js",
     "src/content/audio-spectrum.js",
     "src/shared/iconos.js",
+    "src/pip/calculos.js",
+    "src/pip/atajos.js",
+    "src/content/lanzador.js",
     "src/pip/pip.js"
   );
   assert.strictEqual(await win.YTMPip.PipView.open(), "sin-extension");
@@ -280,6 +292,9 @@ function paginaConVentana() {
     "src/content/player-controller.js",
     "src/content/audio-spectrum.js",
     "src/shared/iconos.js",
+    "src/pip/calculos.js",
+    "src/pip/atajos.js",
+    "src/content/lanzador.js",
     "src/pip/pip.js"
   );
   win.console.error = () => {};

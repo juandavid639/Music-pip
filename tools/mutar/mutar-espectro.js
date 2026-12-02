@@ -398,19 +398,19 @@ const MUTACIONES = [
 
   {
     etiqueta: "la ventana se atenua tambien en pausa",
-    archivo: "src/pip/pip.js",
+    archivo: "src/pip/calculos.js",
     de: "if (!sonando || !(transparencia > 0)) return 1;",
     a: "if (!(transparencia > 0)) return 1;"
   },
   {
     etiqueta: "el porcentaje se lee al reves: 20 % pedido deja la ventana al 20 %",
-    archivo: "src/pip/pip.js",
+    archivo: "src/pip/calculos.js",
     de: "return (100 - transparencia) / 100;",
     a: "return transparencia / 100;"
   },
   {
     etiqueta: "vuelve la resta con coma flotante (0.19999999999999996 dentro del CSS)",
-    archivo: "src/pip/pip.js",
+    archivo: "src/pip/calculos.js",
     de: "return (100 - transparencia) / 100;",
     a: "return 1 - transparencia / 100;"
   },
@@ -449,26 +449,26 @@ const MUTACIONES = [
 
   {
     etiqueta: "la letra en grande deja de superponer (el sintoma reportado, tal cual)",
-    archivo: "src/pip/pip.js",
+    archivo: "src/pip/calculos.js",
     // Reanclada en la tanda BA: la linea gano el modo cine.
     de: "const overlay = Boolean(letraEnGrande) || (hasVideo && (mini || Boolean(cine)));",
     a: "const overlay = hasVideo && (mini || Boolean(cine));"
   },
   {
     etiqueta: "superponer la letra no apaga la fila compacta: dos familias de CSS a la vez",
-    archivo: "src/pip/pip.js",
+    archivo: "src/pip/calculos.js",
     de: "compact: mini && !hasVideo && !overlay,",
     a: "compact: mini && !hasVideo,"
   },
   {
     etiqueta: "superponer la letra no apaga la columna: dos familias de CSS a la vez",
-    archivo: "src/pip/pip.js",
+    archivo: "src/pip/calculos.js",
     de: "expanded: !mini && !hasVideo && !overlay,",
     a: "expanded: !mini && !hasVideo,"
   },
   {
     etiqueta: "el argumento nuevo se ignora: layoutFor vuelve a decidir sin la letra",
-    archivo: "src/pip/pip.js",
+    archivo: "src/pip/calculos.js",
     de: "const overlay = Boolean(letraEnGrande) || (hasVideo && (mini || Boolean(cine)));",
     a: "const overlay = Boolean(undefined) || (hasVideo && (mini || Boolean(cine)));"
   },
@@ -491,73 +491,73 @@ const MUTACIONES = [
 
   {
     etiqueta: "los atajos se quedan con Ctrl+P y Alt+Flecha",
-    archivo: "src/pip/pip.js",
+    archivo: "src/pip/atajos.js",
     de: "if (pulsacion.ctrl || pulsacion.alt || pulsacion.meta) return null;",
     a: ";"
   },
   {
     etiqueta: "escribir en un campo de texto vuelve a pausar y silenciar",
-    archivo: "src/pip/pip.js",
+    archivo: "src/pip/atajos.js",
     de: "if (donde.etiqueta === \"input\" && TIPOS_QUE_NO_ESCRIBEN.indexOf(donde.tipo) === -1) return null;",
     a: ";"
   },
   {
     etiqueta: "la lista de tipos se lee al reves: solo hay atajos donde se escribe",
-    archivo: "src/pip/pip.js",
+    archivo: "src/pip/atajos.js",
     de: "TIPOS_QUE_NO_ESCRIBEN.indexOf(donde.tipo) === -1",
     a: "TIPOS_QUE_NO_ESCRIBEN.indexOf(donde.tipo) !== -1"
   },
   {
     etiqueta: "un div editable deja de contar como campo de texto",
-    archivo: "src/pip/pip.js",
+    archivo: "src/pip/atajos.js",
     de: "    if (donde.editable) return null;",
     a: "    ;"
   },
   {
     etiqueta: "el volumen se queda con las flechas de la barra de tiempo",
-    archivo: "src/pip/pip.js",
+    archivo: "src/pip/atajos.js",
     de: "if (deslizador && esFlecha) return null;",
     a: ";"
   },
   {
     etiqueta: "el espacio sobre un boton enfocado pausa en vez de pulsarlo",
-    archivo: "src/pip/pip.js",
+    archivo: "src/pip/atajos.js",
     de: 'if (esBoton && tecla === " ") return null;',
     a: ";"
   },
   {
     etiqueta: "solo cuentan los <button>: las lineas de la letra dejan de serlo",
-    archivo: "src/pip/pip.js",
+    archivo: "src/pip/atajos.js",
     de: 'const esBoton = donde.etiqueta === "button" || donde.rol === "button";',
     a: 'const esBoton = donde.etiqueta === "button";'
   },
   {
     etiqueta: "las mayusculas dejan de valer (con Bloq Mayus no hay atajos)",
-    archivo: "src/pip/pip.js",
+    archivo: "src/pip/atajos.js",
     de: "const tecla = pulsacion.key.length === 1 ? pulsacion.key.toLowerCase() : pulsacion.key;",
     a: "const tecla = pulsacion.key;"
   },
   {
     etiqueta: "se pasa TODO a minusculas: ArrowUp deja de existir",
-    archivo: "src/pip/pip.js",
+    archivo: "src/pip/atajos.js",
     de: "const tecla = pulsacion.key.length === 1 ? pulsacion.key.toLowerCase() : pulsacion.key;",
     a: "const tecla = pulsacion.key.toLowerCase();"
   },
   {
     etiqueta: "el mapa se consulta sin guardia: una tecla cualquiera devuelve basura",
-    archivo: "src/pip/pip.js",
+    archivo: "src/pip/atajos.js",
     de: "if (!Object.prototype.hasOwnProperty.call(ATAJOS, tecla)) return null;",
     a: ";"
   },
   {
     etiqueta: "mantener la 'n' pulsada salta treinta canciones",
-    archivo: "src/pip/pip.js",
+    archivo: "src/pip/atajos.js",
     de: "if (pulsacion.repetida && ADMITEN_REPETICION.indexOf(accion) === -1) return null;",
     a: ";"
   },
   {
     etiqueta: "ninguna accion admite repeticion: no se puede subir el volumen manteniendo la flecha",
-    archivo: "src/pip/pip.js",
+    archivo: "src/pip/atajos.js",
     de: 'const ADMITEN_REPETICION = ["adelantar", "retroceder", "subirVolumen", "bajarVolumen"];',
     a: "const ADMITEN_REPETICION = [];"
   },
@@ -638,31 +638,31 @@ const MUTACIONES = [
   },
   {
     etiqueta: "«el ultimo» sin ninguno anotado revienta al abrir la ventana",
-    archivo: "src/pip/pip.js",
+    archivo: "src/pip/calculos.js",
     de: 'if (pipSize === "last" && ultimo) {',
     a: 'if (pipSize === "last") {'
   },
   {
     etiqueta: "una ventana recordada grande nace sin ampliar: el boton ⤢ la encoge",
-    archivo: "src/pip/pip.js",
+    archivo: "src/pip/calculos.js",
     de: "        expandida: ultimo.height >= PIP_DIMENSIONS.EXPANDED.height",
     a: "        expandida: false"
   },
   {
     etiqueta: "el umbral de «ya esta ampliada» se corre un pixel",
-    archivo: "src/pip/pip.js",
+    archivo: "src/pip/calculos.js",
     de: "        expandida: ultimo.height >= PIP_DIMENSIONS.EXPANDED.height",
     a: "        expandida: ultimo.height > PIP_DIMENSIONS.EXPANDED.height"
   },
   {
     etiqueta: "«ya esta ampliada» se decide por el ancho, que no es lo que el boton enseña",
-    archivo: "src/pip/pip.js",
+    archivo: "src/pip/calculos.js",
     de: "        expandida: ultimo.height >= PIP_DIMENSIONS.EXPANDED.height",
     a: "        expandida: ultimo.width >= PIP_DIMENSIONS.EXPANDED.width"
   },
   {
     etiqueta: "«el ultimo» se impone a la preferencia elegida",
-    archivo: "src/pip/pip.js",
+    archivo: "src/pip/calculos.js",
     de: 'if (pipSize === "last" && ultimo) {',
     a: "if (ultimo) {"
   },

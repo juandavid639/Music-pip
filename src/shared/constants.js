@@ -8,6 +8,30 @@
 
   YTMPip.CONSTANTS = {
     /*
+     * LA VENTANA, CARGADA SOLO CUANDO HACE FALTA (carga perezosa, 1.5.0).
+     * Estos archivos solo pintan dentro de la ventana flotante y ya no van
+     * en content_scripts del manifiesto: el service worker los inyecta, en
+     * este orden, la primera vez que la pestaña pide abrirla o el raton
+     * pasa por el boton PiP (ver src/content/lanzador.js). Todo lo que tiene
+     * que funcionar con la ventana cerrada (lectura del estado, mandos,
+     * ecualizador, temporizador) sigue en el manifiesto.
+     *
+     * Aqui y no leido del manifiesto porque el manifiesto ya no los nombra;
+     * la prueba del manifiesto vigila que ningun archivo este en las dos
+     * listas ni en ninguna.
+     */
+    ARCHIVOS_DE_VENTANA: [
+      "src/shared/paleta.js",
+      "src/shared/color-fuente.js",
+      "src/shared/formas-espectro.js",
+      "src/shared/iconos.js",
+      "src/content/audio-spectrum.js",
+      "src/pip/calculos.js",
+      "src/pip/atajos.js",
+      "src/pip/pip.js"
+    ],
+
+    /*
      * Los sitios donde vive la extension, en UNA lista: el service worker
      * saca de aqui sus patrones de chrome.tabs.query y sus comprobaciones
      * de URL. Antes esto era YOUTUBE_MUSIC_URL_PATTERN (un solo sitio) mas

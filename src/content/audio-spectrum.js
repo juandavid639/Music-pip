@@ -400,8 +400,8 @@
    * DOS cosas pueden caducar aqui, y durante un tiempo solo se vigilaba una:
    *
    * 1. El ELEMENTO. YouTube Music cambia de <video> al encadenar canciones
-   *    (la historia larga esta en el README). Sin comparar el elemento, el
-   *    analizador se queda pegado a uno muerto.
+   *    (la historia larga esta en docs/diseno/, «El video abandonado»).
+   *    Sin comparar el elemento, el analizador se queda pegado a uno muerto.
    *
    * 2. La PISTA capturada. captureStream() entrega una copia del audio de
    *    ESE momento; cuando el elemento cambia de fuente, esa copia termina

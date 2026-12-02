@@ -16,7 +16,8 @@ const {
   SITIOS_SOPORTADOS,
   SITIOS_OPCIONALES,
   URL_POR_DEFECTO,
-  SPECTRUM_LIMITS
+  SPECTRUM_LIMITS,
+  ARCHIVOS_DE_VENTANA
 } = self.YTMPip.CONSTANTS;
 
 /*
@@ -219,6 +220,45 @@ async function tieneScriptVivo(tabId) {
     func: () => Boolean(self.YTMPip && self.YTMPip.PipView)
   });
   return Boolean(result);
+}
+
+/*
+ * LA VENTANA BAJO DEMANDA (carga perezosa, 1.5.0). pip.js y lo que solo
+ * pinta dentro de la ventana no van en el manifiesto: se inyectan aqui, en
+ * el mismo mundo aislado que el resto, cuando la pestaña los pide
+ * (CARGAR_VENTANA, desde src/content/lanzador.js) o antes de intentar
+ * abrirla desde el navegador. Si ya estan, no se repite: dos pip.js en un
+ * mundo pelearian por el mismo <video> (y pip.js se niega igualmente). Y
+ * sin el lanzador tampoco: la ventana se apoya en todo lo del manifiesto,
+ * y en una pestaña sin script vivo eso lo pone inyectarSiFalta.
+ *
+ * Devuelve si la ventana queda cargada. Nunca lanza.
+ */
+async function inyectarVentana(tabId, frameId) {
+  if (typeof tabId !== "number" || !ARCHIVOS_DE_VENTANA || !ARCHIVOS_DE_VENTANA.length) return false;
+  const target = typeof frameId === "number" ? { tabId, frameIds: [frameId] } : { tabId };
+  // "completa", "lanzador" (falta la ventana) o "nada" (sin script vivo).
+  const queHay = async () => {
+    const [{ result } = {}] = await chrome.scripting.executeScript({
+      target,
+      world: "ISOLATED",
+      func: () => {
+        const y = self.YTMPip;
+        if (y && y.PipView && y.PipView.completa) return "completa";
+        return y && y.Lanzador ? "lanzador" : "nada";
+      }
+    });
+    return result;
+  };
+  try {
+    const antes = await queHay();
+    if (antes !== "lanzador") return antes === "completa";
+    await chrome.scripting.executeScript({ target, world: "ISOLATED", files: ARCHIVOS_DE_VENTANA });
+    return (await queHay()) === "completa";
+  } catch (err) {
+    console.info("[YTMPip] No se pudo cargar la ventana en la pestaña", tabId, err);
+    return false;
+  }
 }
 
 /** Devuelve "inyectada", "viva", "omitida" o "error". Nunca lanza. */
@@ -683,8 +723,16 @@ async function abrirPipDesdeElNavegador(clickedTab, origen) {
  * reinyeccion no alcanzo): se le da script y se reintenta una vez.
  */
 async function intentarAbrir(target, origen) {
+  /*
+   * La ventana se carga ANTES de pedir abrirla: desde aqui casi siempre
+   * acaba en la capa de «clic para abrir», y asi ese clic abre al momento
+   * en vez de esperar la carga. Si falla, el open() provisional del
+   * lanzador lo vuelve a intentar.
+   */
+  await inyectarVentana(target.id);
   let result = await openPipOnTab(target);
   if (result === "sin-script" && (await inyectarSiFalta(target)) === "inyectada") {
+    await inyectarVentana(target.id);
     result = await openPipOnTab(target);
   }
   if (result === "opened") return "opened";
@@ -832,6 +880,11 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
         })
         .catch(() => {})
         .then(() => sendResponse({ ok: true }));
+      return true;
+    }
+
+    case MESSAGE_TYPES.CARGAR_VENTANA: {
+      inyectarVentana(sender.tab && sender.tab.id, sender.frameId).then((ok) => sendResponse({ ok }));
       return true;
     }
 

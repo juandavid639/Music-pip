@@ -59,7 +59,7 @@ const SIN_TEXTO_PROPIO = ["src/options/vista-previa.html"];
 const HTMLS = paginasDe("src")
   .filter((p) => SIN_TEXTO_PROPIO.indexOf(p) === -1)
   .sort();
-const SCRIPTS = ["src/pip/pip.js", "src/popup/popup.js", "src/options/options.js", "src/options/vista-previa.js"];
+const SCRIPTS = ["src/pip/pip.js", "src/pip/calculos.js", "src/content/lanzador.js", "src/popup/popup.js", "src/options/options.js", "src/options/vista-previa.js"];
 
 /*
  * Qué atributo del nodo respalda cada marca. Es la MISMA tabla que la de

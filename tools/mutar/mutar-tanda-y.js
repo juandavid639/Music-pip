@@ -30,7 +30,7 @@ const MUTACIONES = [
   },
   {
     "etiqueta": "Automatico no pregunta al sistema",
-    "archivo": "src/pip/pip.js",
+    "archivo": "src/pip/calculos.js",
     "de": "    if (tema === \"auto\") return Boolean(sistemaClaro);\n",
     "a": ""
   },

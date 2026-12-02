@@ -156,6 +156,9 @@ function ventana(fixture = "spotify-sonando.html", url = URL_DE_SPOTIFY) {
     "src/content/player-controller.js",
     "src/content/audio-spectrum.js",
     "src/shared/iconos.js",
+    "src/pip/calculos.js",
+    "src/pip/atajos.js",
+    "src/content/lanzador.js",
     "src/pip/pip.js"
   );
 

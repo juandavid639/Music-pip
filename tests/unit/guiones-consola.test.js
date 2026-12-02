@@ -131,7 +131,7 @@ test("publicacion: con todo en su sitio, el veredicto es bueno", () => {
   // cargada, su boton puesto, la API del navegador y una cancion sonando.
   const p = pagina(CON_BOTONES);
   p.win.documentPictureInPicture = {};
-  cargar(p.win, "src/content/player-controller.js", "src/content/audio-spectrum.js", "src/shared/iconos.js", "src/pip/pip.js");
+  cargar(p.win, "src/content/player-controller.js", "src/content/audio-spectrum.js", "src/shared/iconos.js", "src/pip/calculos.js", "src/pip/atajos.js", "src/content/lanzador.js", "src/pip/pip.js");
   p.win.YTMPip.PipView.ensureLauncher();
   const video = conTiempos(p.win.document.querySelector("video"), 30, 200);
   Object.defineProperty(video, "paused", { get: () => false, configurable: true });

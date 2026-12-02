@@ -497,17 +497,18 @@ test("el menu (popup.css) gasta el mismo rojo que la ventana", () => {
 
 test("el boton flotante de la pagina gasta el mismo rojo que la ventana", () => {
   /*
-   * El boton de abrir la ventana que pip.js pinta SOBRE LA PAGINA del sitio
+   * El boton de abrir la ventana que el lanzador pinta SOBRE LA PAGINA del sitio
    * lleva su color en un cssText, no en una hoja: es la copia mas facil de
    * olvidar de toda la familia, porque no hay ningun archivo .css que abrir.
    * Se busca el "background:#..." de ese cssText (hoy es el unico del
    * archivo; si algun dia hay mas, el mensaje de abajo dira cual toca).
+   * Vive en src/content/lanzador.js desde la carga perezosa (1.5.0).
    */
-  const js = fs.readFileSync(path.join(RAIZ, "src/pip/pip.js"), "utf8");
+  const js = fs.readFileSync(path.join(RAIZ, "src/content/lanzador.js"), "utf8");
   const css = fs.readFileSync(path.join(RAIZ, "src/pip/pip.css"), "utf8");
 
   const delBoton = js.match(/"background:(#[0-9a-f]{3,8})"/i);
-  assert.ok(delBoton, "pip.js ya no pinta ningun boton con background:#... en cssText");
+  assert.ok(delBoton, "lanzador.js ya no pinta ningun boton con background:#... en cssText");
   const deLaVentana = css.match(/--ytmpip-accent:\s*(#[0-9a-f]{3,8})/i);
   assert.ok(deLaVentana, "pip.css ya no declara --ytmpip-accent");
 

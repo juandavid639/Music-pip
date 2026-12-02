@@ -23,7 +23,7 @@
  * LO QUE NO SE PRUEBA AQUI: que Chrome de verdad borre storage.session al
  * actualizar, ni que executeScript con `files` deje el mundo como lo deja
  * el manifiesto. Eso es de Chrome, y la reinyeccion NO ESTA MEDIDA en vivo
- * (ver el README, tanda T).
+ * (ver docs/decisiones/034-el-service-worker-deja-de-olvidar.md, tanda T).
  */
 const test = require("node:test");
 const assert = require("node:assert");
@@ -104,6 +104,16 @@ function trabajador({
           }
         }
       };
+      /*
+       * La carga perezosa (1.5.0): `ventana` dice que tiene la pestaña de la
+       * ventana flotante. Sin la opcion, el mundo no tiene lanzador y el
+       * service worker no le inyecta la ventana (nada en que apoyarla), que
+       * es lo que mantiene igual el resto de esta bateria.
+       */
+      if (tab.ventana) {
+        g.YTMPip.Lanzador = {};
+        g.YTMPip.PipView.completa = tab.ventana === "completa";
+      }
     }
     return g;
   }
@@ -176,7 +186,8 @@ function trabajador({
         if (!t) throw new Error("No tab with id");
         if (files) {
           registro.inyecciones.push({ id: t.id, files });
-          t.vivo = true;
+          if (files[files.length - 1] === "src/pip/pip.js") t.ventana = "completa";
+          else t.vivo = true;
           return [{ result: undefined }];
         }
         const ctx = vm.createContext(mundo(t));
@@ -649,4 +660,57 @@ test("sin el permiso, una pestaña de SoundCloud no cuenta como musical", async 
   const w = trabajador({ pestanas: [pestana(7, "https://soundcloud.com/forss/flickermood", { vivo: false })] });
   await w.disparar("instalar", { reason: "update" });
   assert.deepStrictEqual(w.registro.inyecciones, [], "se le metio script a un sitio sin permiso");
+});
+
+/* ==================================================================
+ * La ventana bajo demanda (carga perezosa, 1.5.0)
+ * ================================================================== */
+
+const VENTANA = [
+  "src/shared/paleta.js",
+  "src/shared/color-fuente.js",
+  "src/shared/formas-espectro.js",
+  "src/shared/iconos.js",
+  "src/content/audio-spectrum.js",
+  "src/pip/calculos.js",
+  "src/pip/atajos.js",
+  "src/pip/pip.js"
+];
+
+test("CARGA PEREZOSA: la pestaña pide la ventana y recibe EXACTAMENTE sus archivos, en su orden", async () => {
+  const w = trabajador({ pestanas: [pestana(7, YTM, { ventana: "lanzador" })] });
+  const r = await w.mensaje("CARGAR_VENTANA", {}, 7);
+  assert.deepStrictEqual(plano(r), { ok: true });
+  assert.deepStrictEqual(w.registro.inyecciones.map((i) => [i.id, plano(i.files)]), [[7, VENTANA]]);
+});
+
+test("pedirla con la ventana ya cargada no la inyecta otra vez", async () => {
+  const w = trabajador({ pestanas: [pestana(7, YTM, { ventana: "lanzador" })] });
+  await w.mensaje("CARGAR_VENTANA", {}, 7);
+  const r = await w.mensaje("CARGAR_VENTANA", {}, 7);
+  assert.deepStrictEqual(plano(r), { ok: true });
+  assert.strictEqual(w.registro.inyecciones.length, 1);
+});
+
+test("sin lanzador en la pestaña no se le inyecta la ventana: no tendria en que apoyarse", async () => {
+  const w = trabajador({ pestanas: [pestana(7, YTM, { vivo: false })] });
+  const r = await w.mensaje("CARGAR_VENTANA", {}, 7);
+  assert.deepStrictEqual(plano(r), { ok: false });
+  assert.deepStrictEqual(w.registro.inyecciones, []);
+});
+
+test("abrir desde el menu carga la ventana ANTES de pedir abrirla", async () => {
+  const w = trabajador({ pestanas: [pestana(7, YTM, { ventana: "lanzador" })] });
+  const r = await w.mensaje("OPEN_PIP_REQUEST");
+  assert.strictEqual(r.ok, true);
+  assert.deepStrictEqual(w.registro.inyecciones.map((i) => plano(i.files)), [VENTANA]);
+});
+
+test("la lista de la ventana es la de las constantes, y ningun archivo esta tambien en el manifiesto", () => {
+  const w = trabajador();
+  const deVentana = plano(w.contexto.YTMPip.CONSTANTS.ARCHIVOS_DE_VENTANA);
+  assert.deepStrictEqual(deVentana, VENTANA);
+  const delManifiesto = MANIFIESTO.content_scripts[0].js;
+  assert.deepStrictEqual(deVentana.filter((f) => delManifiesto.includes(f)), []);
+  for (const f of deVentana) assert.ok(fs.existsSync(path.join(RAIZ, f)), f + " no existe");
 });

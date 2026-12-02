@@ -41,6 +41,9 @@ function ventana() {
     "src/content/audio-spectrum.js",
     "src/shared/iconos.js",
     "src/shared/formas-espectro.js",
+    "src/pip/calculos.js",
+    "src/pip/atajos.js",
+    "src/content/lanzador.js",
     "src/pip/pip.js"
   );
   const fotogramas = [];

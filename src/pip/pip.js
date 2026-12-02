@@ -14,8 +14,15 @@
  */
 (function (root) {
   const YTMPip = root.YTMPip;
+  /*
+   * Este archivo ya no va en el manifiesto: lo inyecta el service worker
+   * la primera vez que hace falta la ventana (carga perezosa, ver
+   * src/content/lanzador.js). Dos inyecciones en el mismo mundo serian dos
+   * ventanas compitiendo por el mismo <video>, asi que la segunda se va.
+   */
+  if (YTMPip.PipView && YTMPip.PipView.completa) return;
   const { MESSAGE_TYPES, COMMAND_TYPES, createCommand, createMessage, sendMessageSafe, getURLSafe } = YTMPip;
-  const { PIP_DIMENSIONS, PIP_BREAKPOINTS, LYRICS_STATUS, LIKE_STATUS, SPECTRUM_LIMITS, PLAYBACK_RATES, PLAYBACK_RATE_NORMAL, SLEEP_TIMER_MINUTES, PIP_LIMITS } =
+  const { PIP_DIMENSIONS, PIP_BREAKPOINTS, LYRICS_STATUS, LIKE_STATUS, SPECTRUM_LIMITS, PLAYBACK_RATE_NORMAL, PIP_LIMITS } =
     YTMPip.CONSTANTS;
 
   /*
@@ -30,6 +37,14 @@
    *
    * Un dibujo es decoracion. Nada de lo que hay aqui debe impedir abrir.
    */
+  /*
+   * Las cuentas puras y la tabla de atajos viven en calculos.js y
+   * atajos.js (se cargan antes que este archivo); aqui se recogen con sus
+   * nombres de siempre, asi que quien las llama no ha cambiado.
+   */
+  const { formatTime, acotarAltoLetra, densityFor, layoutFor, dimensionesIniciales, opacidadDelPip, temaClaro, textoVelocidad, siguienteVelocidad, siguienteTemporizador, activeLyricAt, avanceDeLinea, centrarEnElPanel, timelineFor } = YTMPip.PipCalculos;
+  const { atajoPara, focoDe } = YTMPip.PipAtajos;
+
   const Iconos = YTMPip.Iconos || iconosDeMentira();
 
   /*
@@ -80,6 +95,18 @@
   let expanded = false;
   let lastState = null;
   let degraded = false;
+  /*
+   * Lo que el PipView provisional del lanzador recibio antes de que este
+   * archivo se cargara: sin el ultimo estado, una ventana abierta con la
+   * musica en pausa se quedaria en blanco hasta el siguiente latido.
+   */
+  const Lanzador = YTMPip.Lanzador || null;
+  if (Lanzador) {
+    const pendiente = Lanzador.pendiente();
+    lastState = pendiente.estado;
+    degraded = pendiente.degradado;
+  }
+  const nada = () => false;
   let unsubscribeSettings = function noop() {};
 
   // Espera antes de anotar el tamaño de la ventana (ver anotarTamanoPronto).
@@ -565,15 +592,6 @@
     if (els.volume) els.volume.hidden = sinVolumen;
   }
 
-  function formatTime(seconds) {
-    if (!Number.isFinite(seconds) || seconds < 0) return "0:00";
-    const m = Math.floor(seconds / 60);
-    const s = Math.floor(seconds % 60)
-      .toString()
-      .padStart(2, "0");
-    return `${m}:${s}`;
-  }
-
   function runCommand(type, extra) {
     YTMPip.PlayerController.execute(createCommand(type, extra));
   }
@@ -772,10 +790,6 @@
       if (medida) els.persiana.setAttribute("aria-valuenow", String(Math.round(fraccion * 100)));
       else els.persiana.removeAttribute("aria-valuenow");
     }
-  }
-
-  function acotarAltoLetra(fraccion) {
-    return Math.min(PIP_LIMITS.LYRICS_SHARE_MAX, Math.max(PIP_LIMITS.LYRICS_SHARE_MIN, fraccion));
   }
 
   /*
@@ -1663,6 +1677,7 @@
     return true;
   }
 
+
   /**
    * Donde esta la caratula DENTRO del lienzo, en pixeles del lienzo, o null
    * si no esta a la vista (oculta o sin tamaño). Se mide en cada fotograma
@@ -1683,7 +1698,6 @@
       redonda: Boolean(els.root && els.root.classList.contains("ytmpip-vinilo"))
     };
   }
-
 
   /**
    * Enciende o apaga los DOS efectos que viven del analizador —las barras y
@@ -1914,81 +1928,11 @@
    * cuanto el usuario la redimensiona a mano, manda lo que mida.
    * ------------------------------------------------------------------ */
 
-  /**
-   * Decide el nivel de detalle a partir de las medidas. Es una funcion
-   * pura a proposito: es la unica parte del PiP que se puede probar sin
-   * una ventana flotante de verdad.
-   */
-  function densityFor(width, height) {
-    const mini = height < PIP_BREAKPOINTS.HEIGHT_MINI;
-    return {
-      mini,
-      // "tight" y "mini" son excluyentes: mini ya implica todo lo de tight.
-      tight: !mini && height < PIP_BREAKPOINTS.HEIGHT_TIGHT,
-      narrow: width < PIP_BREAKPOINTS.WIDTH_NARROW
-    };
-  }
-
   function measure() {
     if (!pipWindow || pipWindow.closed) return null;
     const width = pipWindow.innerWidth || 0;
     const height = pipWindow.innerHeight || 0;
     return width && height ? { width, height } : null;
-  }
-
-  /**
-   * Decide la maquetacion completa: nivel de detalle (por tamaño) mas la
-   * forma de colocar las piezas (que ademas depende de si hay video).
-   *
-   * Pura y expuesta para poder probarla, igual que densityFor: las tres
-   * formas son excluyentes entre si y eso conviene tenerlo clavado por una
-   * prueba, porque si dos coincidieran las reglas CSS se solaparian.
-   */
-  function layoutFor(width, height, hasVideo, letraEnGrande, cine) {
-    const { mini, tight, narrow } = densityFor(width, height);
-
-    /*
-     * Superpuesto: el contenido ocupa la ventana entera y los mandos flotan
-     * encima translucidos, como en cualquier reproductor a pantalla
-     * completa. Tres situaciones distintas acaban pidiendo lo mismo.
-     *
-     * 1. Ventana pequeña Y con video. En un videoclip el titulo es
-     *    informacion que la propia imagen ya esta dando; repartir el poco
-     *    alto que queda entre texto y video deja las dos cosas ilegibles.
-     *
-     * 2. La letra en grande, A CUALQUIER TAMAÑO. Y el tamaño no pinta nada
-     *    aqui porque el problema no era la falta de sitio: era que la fila
-     *    de mandos se colocaba encima de las lineas ("la barra cubre la
-     *    letra"). Ponerle un umbral de alto lo arreglaria en las ventanas
-     *    pequeñas y lo dejaria igual de tapado en las grandes, que son
-     *    justo en las que uno se pone a leer la letra.
-     *
-     * 3. El modo cine (tanda BA), A CUALQUIER TAMAÑO y solo con video. Lo
-     *    pidio el autor: al agrandar la ventana para ver el video, la
-     *    informacion y los mandos se comian medio alto. Es el mismo
-     *    superpuesto del punto 1, pedido a mano en vez de por falta de
-     *    sitio; sin video no hay nada que ver en grande.
-     */
-    const overlay = Boolean(letraEnGrande) || (hasVideo && (mini || Boolean(cine)));
-
-    return {
-      mini,
-      tight,
-      narrow,
-      /*
-       * Fila (miniatura pequeña + texto al lado) o columna (imagen grande
-       * arriba). Con video nunca se pasa a fila: quien abre un videoclip
-       * quiere ver el video, no una miniatura de 56 px.
-       *
-       * `!overlay` no es una precaucion: sin el, la letra en grande en una
-       * ventana baja daria compacto Y superpuesto a la vez, y las dos
-       * familias de reglas CSS se pisarian. Hay una prueba que recorre
-       * todos los tamaños para que nunca vuelvan a coincidir dos.
-       */
-      compact: mini && !hasVideo && !overlay,
-      expanded: !mini && !hasVideo && !overlay,
-      overlay
-    };
   }
 
   function applyDensity() {
@@ -2237,51 +2181,6 @@
     applyDensity();
   }
 
-  /*
-   * Con que tamaño se abre la ventana.
-   *
-   * Son dos preguntas, no una, y por eso devuelve dos cosas: con que
-   * medidas nace la ventana, y si cuenta como "ampliada" a efectos del
-   * boton ⤢. La segunda no se deduce de la primera con un `===`: un
-   * tamaño recordado a mano casi nunca coincide al pixel con
-   * PIP_DIMENSIONS.EXPANDED, y si `expandida` saliera de comparar
-   * igualdad, el primer clic en ⤢ de una ventana recordada grande la
-   * ENCOGERIA a 380x560. El boton dice "ampliar"; encoger es lo contrario
-   * de lo que promete.
-   *
-   * Por eso se mira solo el ALTO: lo que el boton ⤢ enseña de mas —la
-   * caratula grande, el panel de letras— crece hacia abajo, y es tambien
-   * el alto lo que miran los umbrales de layoutFor. Una ventana recordada
-   * tan alta como la ampliada ya esta enseñando lo mismo, asi que el
-   * siguiente clic debe compactar.
-   *
-   * `ultimo` puede ser null (nunca se ha anotado ninguno): entonces manda
-   * el compacto de siempre, no un numero inventado aqui.
-   *
-   * Pura y expuesta para poder probarla sin abrir ninguna ventana.
-   */
-  function dimensionesIniciales(pipSize, ultimo) {
-    if (pipSize === "expanded") {
-      return {
-        width: PIP_DIMENSIONS.EXPANDED.width,
-        height: PIP_DIMENSIONS.EXPANDED.height,
-        expandida: true
-      };
-    }
-    if (pipSize === "last" && ultimo) {
-      return {
-        width: ultimo.width,
-        height: ultimo.height,
-        expandida: ultimo.height >= PIP_DIMENSIONS.EXPANDED.height
-      };
-    }
-    return {
-      width: PIP_DIMENSIONS.COMPACT.width,
-      height: PIP_DIMENSIONS.COMPACT.height,
-      expandida: false
-    };
-  }
-
   /** Redimension explicita. Solo desde el boton ⤢, al abrir y al primer video. */
   function resizeWindow(dims) {
     if (!pipWindow || pipWindow.closed || !dims) return;
@@ -2396,27 +2295,6 @@
    * `tools/diagnostico/diagnostico-transparencia.js` para salir de dudas.
    * ------------------------------------------------------------------ */
 
-  /**
-   * La opacidad que le toca a la ventana. Pura y expuesta para probarla.
-   *
-   * Pausada vuelve entera SIEMPRE, y no es un capricho: la ventana medio
-   * borrada es la señal de que la musica sigue: si tambien se atenuara en
-   * pausa, el estado dejaria de distinguirse.
-   *
-   * No se acota el porcentaje aqui. El techo vive en PIP_LIMITS y lo
-   * aplica la normalizacion; volver a ponerlo en esta linea seria tener el
-   * mismo limite en dos sitios, que es como este proyecto se ha metido en
-   * casi todos sus fallos.
-   *
-   * La cuenta se escribe (100 - t) / 100 y no 1 - t / 100 por un motivo
-   * tonto pero visible: la segunda forma da 0.19999999999999996 para un 80,
-   * y ese numero acabaria tal cual dentro de la variable CSS.
-   */
-  function opacidadDelPip(transparencia, sonando) {
-    if (!sonando || !(transparencia > 0)) return 1;
-    return (100 - transparencia) / 100;
-  }
-
   /*
    * El porcentaje entra por argumento en vez de leerse aqui de las
    * preferencias. Los dos que llaman lo tienen ya: applySettings recibe el
@@ -2427,17 +2305,6 @@
   function aplicarAtenuado(sonando, transparencia) {
     if (!els.root) return;
     els.root.style.setProperty("--ytmpip-opacidad", String(opacidadDelPip(transparencia, sonando)));
-  }
-
-  /**
-   * Si la ventana va en claro. «Automatico» sigue al sistema; «De la
-   * caratula» parte siempre del oscuro (sus cuentas de contraste se hicieron
-   * contra el fondo oscuro, ver THEME_* en constants.js). Pura.
-   */
-  function temaClaro(tema, sistemaClaro) {
-    if (tema === "light") return true;
-    if (tema === "auto") return Boolean(sistemaClaro);
-    return false;
   }
 
   function sistemaEnClaro() {
@@ -2669,41 +2536,6 @@
 
   /* ---------- Velocidad de reproducción ---------- */
 
-  /**
-   * Cómo se escribe una velocidad para que la lea una persona.
-   *
-   * El signo de multiplicar de verdad (×, U+00D7), no una equis: "1.5x" es
-   * como lo escribe un programador, "1,5×" es como se lee. El separador
-   * decimal ya no está escrito aquí: es del idioma —coma en español, punto
-   * en inglés— así que sale del catálogo como cualquier otro texto. Pura
-   * mientras el catálogo no cambie, que es lo que la caché garantiza.
-   */
-  function textoVelocidad(rate) {
-    return String(rate).replace(".", t("separador_decimal")) + "×";
-  }
-
-  /**
-   * La siguiente posición del ciclo.
-   *
-   * BUSCA LA ACTUAL EN LA LISTA en vez de llevar un índice guardado, y esa
-   * es toda la gracia. La velocidad de verdad la manda el <video>, no esta
-   * ventana: si YouTube Music recarga la pista y la devuelve a 1×, un índice
-   * propio seguiría creyendo que vamos por 1,5× y el siguiente clic saltaría
-   * a 0,75× sin pasar por donde el usuario esperaba. Preguntándoselo al
-   * estado, el ciclo siempre avanza desde lo que de verdad está sonando.
-   *
-   * Si la actual NO está en la lista —porque la puso otro, o porque quedó a
-   * medias— `indexOf` da -1 y se aterriza en el primer valor, que es 1×.
-   * Ver el comentario de PLAYBACK_RATES: ese orden está elegido para que
-   * este caso caiga en la velocidad normal y no en la lenta.
-   *
-   * Pura.
-   */
-  function siguienteVelocidad(actual) {
-    const i = PLAYBACK_RATES.indexOf(actual);
-    return PLAYBACK_RATES[(i + 1) % PLAYBACK_RATES.length];
-  }
-
   function pintarVelocidad(rate) {
     if (!els.speed) return;
     const valor = Number.isFinite(rate) && rate > 0 ? rate : PLAYBACK_RATE_NORMAL;
@@ -2723,27 +2555,6 @@
   }
 
   /* ---------- Temporizador de apagado ---------- */
-
-  /**
-   * La siguiente posición del ciclo: apagado → 15 → 30 → 60 → apagado.
-   *
-   * Devuelve MINUTOS para el comando, con 0 significando "apágalo". Cicla
-   * sobre lo que se PIDIÓ (`sleepTimer.minutes`), no sobre lo que queda:
-   * el restante baja cada segundo y no está nunca en la lista. Es el mismo
-   * criterio que la velocidad —preguntarle al estado, no al botón— y la
-   * misma red: un valor que no esté en la lista (lo puso un comando raro)
-   * aterriza en la primera opción, que es la corta.
-   *
-   * Pura.
-   */
-  function siguienteTemporizador(actualMin) {
-    const i = SLEEP_TIMER_MINUTES.indexOf(actualMin);
-    if (i === -1) return SLEEP_TIMER_MINUTES[0];
-    // Después de la última opción toca apagar, no volver a empezar: un
-    // ciclo sin salida sería un temporizador que no se puede quitar.
-    if (i === SLEEP_TIMER_MINUTES.length - 1) return 0;
-    return SLEEP_TIMER_MINUTES[i + 1];
-  }
 
   /**
    * Deja el botón contando lo que hay: la luna si no hay plazo, y los
@@ -3230,154 +3041,6 @@
   /* ------------------------------------------------------------------
    * Atajos de teclado
    * ------------------------------------------------------------------ */
-
-  /*
-   * Que tecla hace que. Los nombres de la izquierda son los de
-   * KeyboardEvent.key; los de la derecha, acciones de ACCIONES.
-   *
-   * La eleccion no es mia: son las mismas que YouTube lleva usando toda
-   * la vida (k para pausar, j y l para saltar diez segundos, m para
-   * silenciar). Inventarme otras seria pedirle al usuario que aprenda un
-   * teclado nuevo para la misma musica.
-   */
-  const ATAJOS = {
-    " ": "reproduccion",
-    k: "reproduccion",
-    ArrowRight: "adelantar",
-    l: "adelantar",
-    ArrowLeft: "retroceder",
-    j: "retroceder",
-    ArrowUp: "subirVolumen",
-    ArrowDown: "bajarVolumen",
-    n: "siguiente",
-    p: "anterior",
-    m: "silenciar"
-  };
-
-  /*
-   * Que acciones aguantan que se mantenga la tecla pulsada.
-   *
-   * Dejar el dedo en la flecha para subir el volumen poco a poco es lo
-   * que cualquiera espera. Dejarlo en la "n" salta treinta canciones en
-   * dos segundos, y de eso no se vuelve: la cola ya no esta donde estaba.
-   * Pausar treinta veces seguidas tampoco tiene sentido.
-   */
-  const ADMITEN_REPETICION = ["adelantar", "retroceder", "subirVolumen", "bajarVolumen"];
-
-  /*
-   * Tipos de <input> que NO se escriben con letras. Cualquier otro tipo
-   * —incluido el vacio, que para el navegador es "text"— es un campo de
-   * texto, y en un campo de texto la "m" es una eme y no un silenciador.
-   *
-   * Va escrito por lo que NO es a proposito: la lista de tipos que si son
-   * de texto (text, search, url, email, tel, password, date, number…)
-   * crece con cada version de HTML, y olvidarse de uno significa comerse
-   * lo que el usuario escribe. Olvidarse en esta lista, en cambio, solo
-   * significa que un atajo no funciona en un control raro.
-   */
-  const TIPOS_QUE_NO_ESCRIBEN = [
-    "button",
-    "checkbox",
-    "color",
-    "file",
-    "hidden",
-    "image",
-    "radio",
-    "range",
-    "reset",
-    "submit"
-  ];
-
-  /*
-   * Que atajo corresponde a una pulsacion, o null si ninguno.
-   *
-   * `pulsacion`: { key, ctrl, alt, meta, repetida }.
-   * `foco`: { etiqueta, tipo, rol, editable } — lo que hay enfocado, ya
-   * leido del DOM por focoDe(). Se pasa como datos y no como elemento
-   * para que esta funcion sea pura y se pueda probar entera sin montar
-   * una ventana flotante, que es justo lo que jsdom no puede darme.
-   *
-   * El orden de las reglas es el orden de las prioridades, y todas dicen
-   * lo mismo: el navegador ya tenia dueño para esas teclas y esta ventana
-   * no es quien para quitarselo.
-   *
-   * Pura y expuesta para poder probarla.
-   */
-  function atajoPara(pulsacion, foco) {
-    if (!pulsacion || !pulsacion.key) return null;
-    const donde = foco || {};
-
-    // 1. Con Ctrl, Alt o Cmd la combinacion es del navegador o del
-    //    sistema (Ctrl+W cierra, Alt+Flecha navega). Ni tocarlas.
-    if (pulsacion.ctrl || pulsacion.alt || pulsacion.meta) return null;
-
-    // 2. Donde se escribe, se escribe. Ninguna tecla es un atajo dentro
-    //    de un campo de texto ni de algo editable.
-    if (donde.editable) return null;
-    if (donde.etiqueta === "textarea") return null;
-    if (donde.etiqueta === "input" && TIPOS_QUE_NO_ESCRIBEN.indexOf(donde.tipo) === -1) return null;
-
-    /*
-     * Se normaliza DESPUES de descartar los campos de texto: en un campo
-     * de texto da igual si la tecla era "M" o "m", no se toca ninguna de
-     * las dos. Solo las teclas de una letra se pasan a minuscula; hacerlo
-     * con todas convertiria "ArrowUp" en "arrowup" y el mapa dejaria de
-     * encontrarla.
-     */
-    const tecla = pulsacion.key.length === 1 ? pulsacion.key.toLowerCase() : pulsacion.key;
-
-    /*
-     * 3. Un deslizador enfocado se mueve con las flechas, y eso es suyo.
-     *    Robarselo para el volumen dejaria la barra de tiempo imposible
-     *    de usar con teclado. Solo se comprueban las flechas y no Inicio,
-     *    Fin o AvPag —que el deslizador tambien atiende— porque esta
-     *    funcion no las reclama: una guardia contra una tecla que nadie
-     *    pide es codigo que no hace nada y que nadie descubre roto.
-     */
-    const esFlecha = tecla === "ArrowUp" || tecla === "ArrowDown" || tecla === "ArrowLeft" || tecla === "ArrowRight";
-    const deslizador = donde.etiqueta === "input" && donde.tipo === "range";
-    if (deslizador && esFlecha) return null;
-    if (donde.etiqueta === "select" && esFlecha) return null;
-
-    /*
-     * 4. Un boton enfocado se pulsa con la barra espaciadora. Sin esto,
-     *    tabular hasta "siguiente" y pulsar espacio pausaria la musica en
-     *    vez de cambiar de cancion, que es lo contrario de lo que el foco
-     *    esta prometiendo.
-     *
-     *    Se mira el ROL y no solo la etiqueta porque las lineas de la
-     *    letra son <div role="button" tabindex="0">: son botones para
-     *    todo el mundo menos para un `tagName === "button"`.
-     *
-     *    Enter no aparece aqui por lo mismo que Inicio y Fin: no esta en
-     *    ATAJOS, asi que no hay nada que devolverle a nadie.
-     */
-    const esBoton = donde.etiqueta === "button" || donde.rol === "button";
-    if (esBoton && tecla === " ") return null;
-
-    if (!Object.prototype.hasOwnProperty.call(ATAJOS, tecla)) return null;
-    const accion = ATAJOS[tecla];
-
-    // 5. Y lo ultimo, mantener la tecla pulsada.
-    if (pulsacion.repetida && ADMITEN_REPETICION.indexOf(accion) === -1) return null;
-
-    return accion;
-  }
-
-  /*
-   * Traduce el elemento enfocado a los cuatro datos que atajoPara mira.
-   * Es la unica parte que toca el DOM, y es deliberadamente tonta: todo
-   * lo que decida algo vive en la funcion pura de arriba.
-   */
-  function focoDe(el) {
-    if (!el) return { etiqueta: "", tipo: "", rol: "", editable: false };
-    return {
-      etiqueta: String(el.tagName || "").toLowerCase(),
-      tipo: String(el.type || "").toLowerCase(),
-      rol: el.getAttribute ? String(el.getAttribute("role") || "").toLowerCase() : "",
-      editable: Boolean(el.isContentEditable)
-    };
-  }
 
   const ACCIONES = {
     reproduccion: alternarReproduccion,
@@ -3892,69 +3555,6 @@
    * necesita un tiempo al que ir, y sigue sin haberlo.
    * ------------------------------------------------------------------ */
 
-  /**
-   * Que linea esta sonando en el segundo `currentTime`: la de mayor tiempo
-   * de inicio que ya haya empezado. -1 si ninguna ha empezado o si la
-   * letra no trae tiempos.
-   *
-   * Pura y expuesta para poder probarla, como timelineFor. Dos detalles
-   * con intencion:
-   *  - No se asume que las lineas vengan ordenadas: se busca el maximo,
-   *    no el ultimo del recorrido.
-   *  - Las lineas con time null se SALTAN. Compararlas directamente seria
-   *    una trampa silenciosa: null <= 30 es true en JavaScript (null se
-   *    convierte en 0) y todas las lineas de una letra sin tiempos
-   *    pasarian el filtro como si empezaran en el segundo 0.
-   */
-  function activeLyricAt(lines, currentTime) {
-    if (!Array.isArray(lines) || !Number.isFinite(currentTime)) return -1;
-    let mejor = -1;
-    let mejorTiempo = -Infinity;
-    for (let i = 0; i < lines.length; i++) {
-      const linea = lines[i];
-      if (!linea || !Number.isFinite(linea.time)) continue;
-      if (linea.time <= currentTime && linea.time >= mejorTiempo) {
-        mejor = i;
-        mejorTiempo = linea.time;
-      }
-    }
-    return mejor;
-  }
-
-  /**
-   * Cuanto de la linea va cantado en el segundo `t`, de 0 a 1 (tanda BC).
-   * Pura y expuesta, como activeLyricAt.
-   *
-   * Con palabras con tiempo (Better Lyrics), por LETRAS: lo que ocupan las
-   * palabras ya cantadas mas la parte de la que suena. Es lo que hace que
-   * el recorrido se pare en una palabra larga y corra en las cortas, como
-   * en la pagina. Sin palabras, la linea se reparte entera por su
-   * duracion, y sin duracion hasta donde empieza la siguiente.
-   */
-  function avanceDeLinea(linea, t, siguienteTime) {
-    if (!linea || !Number.isFinite(linea.time) || !Number.isFinite(t)) return 0;
-    if (t <= linea.time) return 0;
-    const palabras = linea.palabras;
-    if (Array.isArray(palabras) && palabras.length) {
-      let total = 0;
-      for (const p of palabras) total += p[0];
-      let cantadas = 0;
-      for (const [letras, inicio, duracion] of palabras) {
-        if (t >= inicio + duracion) cantadas += letras;
-        else if (t > inicio) cantadas += letras * ((t - inicio) / duracion);
-        else break;
-      }
-      return total > 0 ? Math.min(1, cantadas / total) : 0;
-    }
-    const fin = Number.isFinite(linea.duration)
-      ? linea.time + linea.duration
-      : Number.isFinite(siguienteTime) && siguienteTime > linea.time
-        ? siguienteTime
-        : null;
-    if (fin === null) return 1;
-    return Math.min(1, (t - linea.time) / (fin - linea.time));
-  }
-
   /*
    * El recorrido de la linea que suena: la parte cantada en el color del
    * texto y lo que falta apagado, con el borde moviendose. Lo pinta el CSS
@@ -4151,16 +3751,6 @@
       void els.nowLine.offsetWidth;
       els.nowLine.classList.add("ytmpip-line-swap");
     }
-  }
-
-  /**
-   * Cuanto hay que desplazar el panel para dejar la linea centrada. Pura y
-   * a partir de rectangulos, no de offsetTop: offsetTop se mide contra el
-   * antepasado posicionado, que no tiene por que ser el panel.
-   */
-  function centrarEnElPanel(cajaLinea, cajaPanel, scrollActual) {
-    const relativa = cajaLinea.top - cajaPanel.top;
-    return scrollActual + relativa - (cajaPanel.height - cajaLinea.height) / 2;
   }
 
   /*
@@ -4379,37 +3969,6 @@
       els.mute.setAttribute("aria-label", silenciado ? t("quitar_silencio") : t("silenciar"));
       els.mute.setAttribute("aria-pressed", String(silenciado));
     }
-  }
-
-  /*
-   * Que enseñar en la barra y en el contador, a partir de lo que dice el
-   * <video>. Funcion pura para poder probarla: la maquetacion ya me enseño
-   * que lo que no se puede probar se rompe en silencio.
-   *
-   * EL FALLO QUE ORIGINO ESTO: la barra se acotaba con Math.min(t, dur)
-   * pero el contador de texto pintaba `state.currentTime` a pelo. En cuanto
-   * el reproductor daba un tiempo mayor que la duracion -- al encadenar la
-   * siguiente cancion, cuando el elemento aun no ha publicado la duracion
-   * nueva -- las dos mitades de la misma informacion se contradecian: los
-   * digitos seguian subiendo mientras la barra estaba clavada en el tope.
-   *
-   * La invariante, y esta si se puede sostener: EL CONTADOR Y LA BARRA
-   * NUNCA SE CONTRADICEN. Salen los dos del mismo numero.
-   *
-   * Si la duracion no se conoce (0, NaN o Infinity, que es lo que devuelve
-   * un MediaSource al que aun no le han fijado la duracion) no se arrastra
-   * el tiempo de la pista anterior: se muestra 0:00 y la barra se
-   * deshabilita. Preferimos decir "todavia no lo se" a mentir con
-   * seguridad, y dura lo que tarde el siguiente `timeupdate`.
-   */
-  function timelineFor(currentTime, duration) {
-    const dur = Number.isFinite(duration) && duration > 0 ? duration : 0;
-    const raw = Number.isFinite(currentTime) && currentTime > 0 ? currentTime : 0;
-    return {
-      duration: dur,
-      elapsed: dur ? Math.min(raw, dur) : 0,
-      seekable: dur > 0
-    };
   }
 
   /*
@@ -4783,12 +4342,17 @@
   }
 
   YTMPip.PipView = {
+    // El provisional de lanzador.js dice false: asi sabe que ya no hace
+    // falta cargar nada.
+    completa: true,
     open: openPip,
     close: closePip,
     onStateUpdate: render,
-    ensureLauncher: ensureLauncherButton,
-    destacarLanzador: destacarLanzador,
-    esperarClicParaAbrir: esperarClicParaAbrir,
+    // El boton y la capa son del lanzador; sin el (algunas pruebas cargan
+    // solo este archivo) no hay boton que poner.
+    ensureLauncher: Lanzador ? Lanzador.ensureLauncher : nada,
+    destacarLanzador: Lanzador ? Lanzador.destacarLanzador : nada,
+    esperarClicParaAbrir: Lanzador ? Lanzador.esperarClicParaAbrir : nada,
     setDegraded: setDegraded,
     // Para el relevo del content script huerfano (tanda AI): con su ventana
     // abierta no se retira, porque nadie mas puede servirla.
@@ -4942,217 +4506,4 @@
    * reproductor. Se llama sin argumentos a proposito.
    */
   window.addEventListener("pagehide", () => returnVideo());
-
-  /*
-   * Boton inyectado en la propia pagina de YouTube Music.
-   *
-   * Es el disparador PRINCIPAL y el unico 100% confiable:
-   * documentPictureInPicture.requestWindow() exige activacion de usuario
-   * transitoria en el MISMO documento que la invoca. Un clic en el icono
-   * de la extension ocurre en el contexto del navegador/popup, no en la
-   * pestaña, y esa activacion no se transfiere (falla con NotAllowedError).
-   * Un clic sobre este boton si es un gesto real en este documento.
-   */
-  const LAUNCHER_ID = "ytmpip-launcher";
-
-  /*
-   * El boton que puso ESTE mundo, para distinguirlo de uno con el mismo id
-   * que puso otro (tanda T).
-   *
-   * Desde que el service worker reinyecta los content scripts al actualizar,
-   * una pestaña que no se recargo tiene DOS mundos aislados: el huerfano de
-   * la version anterior y el vivo. El DOM es el mismo para los dos, y el
-   * huerfano ya dejo su boton puesto. Con la comprobacion de siempre (¿hay
-   * algo con este id?) el vivo no ponia el suyo, y el que se veia era el
-   * del huerfano, cuyo `openPip` se niega sin extension: un boton que no
-   * abre nada, justo despues de actualizar.
-   *
-   * Por eso el vivo ADOPTA: si el boton con ese id no es el suyo, lo
-   * sustituye por el suyo en el mismo sitio. Y el huerfano no hace nada:
-   * sin extension viva ni pone boton ni roba el ajeno. Sin esa segunda
-   * mitad, un huerfano con este mismo codigo (de la 1.0.2 en adelante)
-   * robaria el boton de vuelta en cada mutacion y los dos observers se
-   * pasarian la vida quitandoselo. El huerfano de la 1.0.1 no necesita
-   * la guarda: su comprobacion solo mira el id, lo encuentra y se calla.
-   */
-  let lanzadorPropio = null;
-
-  function ensureLauncherButton() {
-    if (!document.body || !YTMPip.isContextValid()) return;
-    const existente = document.getElementById(LAUNCHER_ID);
-    if (existente && existente === lanzadorPropio) return;
-
-    const btn = document.createElement("button");
-    btn.id = LAUNCHER_ID;
-    btn.type = "button";
-    btn.textContent = "PiP";
-    btn.title = t("abrir_ventana_music_pip_title");
-    btn.setAttribute("aria-label", t("abrir_ventana_music_pip"));
-    btn.style.cssText = [
-      "position:fixed",
-      "right:16px",
-      "bottom:88px",
-      "z-index:9999",
-      "min-width:48px",
-      "min-height:40px",
-      "padding:0 12px",
-      "border:none",
-      "border-radius:20px",
-      "background:#ff0000",
-      "color:#fff",
-      "font:600 13px/1 'Segoe UI',Roboto,Arial,sans-serif",
-      "cursor:pointer",
-      "box-shadow:0 2px 8px rgba(0,0,0,.5)"
-    ].join(";");
-
-    btn.addEventListener("click", (event) => {
-      event.preventDefault();
-      event.stopPropagation();
-      openPip().catch((err) => console.error("[YTMPip] No se pudo abrir el PiP", err));
-    });
-
-    lanzadorPropio = btn;
-    if (existente) existente.replaceWith(btn);
-    else document.body.appendChild(btn);
-  }
-
-  /*
-   * Llamar la atencion sobre el boton cuando el icono de la extension no ha
-   * podido abrir la ventana.
-   *
-   * Se anima con la API de animaciones y no con CSS a proposito: meter unos
-   * @keyframes en music.youtube.com seria dejar rastro en una pagina que no
-   * es nuestra, y este parpadeo dura tres segundos.
-   *
-   * Devuelve si se ha podido destacar. La guarda de `animate` no es
-   * decorativa: jsdom no la implementa, y sin ella la prueba de que el boton
-   * se crea reventaria por el adorno en vez de por lo que mide.
-   */
-  function destacarLanzador() {
-    ensureLauncherButton();
-    const btn = document.getElementById(LAUNCHER_ID);
-    if (!btn) return false;
-    if (typeof btn.animate !== "function") return true;
-    btn.animate(
-      [
-        { transform: "scale(1)", boxShadow: "0 2px 8px rgba(0,0,0,.5)" },
-        { transform: "scale(1.18)", boxShadow: "0 0 0 12px rgba(241,90,90,.35)" },
-        { transform: "scale(1)", boxShadow: "0 2px 8px rgba(0,0,0,.5)" }
-      ],
-      { duration: 600, iterations: 3 }
-    );
-    return true;
-  }
-
-  /*
-   * LA PAGINA ENTERA COMO BOTON, unos segundos (tanda AZ).
-   *
-   * El menu del icono no puede abrir la ventana: su clic no ocurre en esta
-   * pagina y requestWindow() exige que si. El service worker trae la
-   * pestaña al frente y llama aqui: se tiende una capa sobre toda la pagina
-   * y el siguiente clic, caiga donde caiga, ES el gesto que hace falta. La
-   * capa se lo traga (no le llega a la pagina: nada de pausar un video o
-   * abrir un enlace sin querer), se quita y abre la ventana.
-   *
-   * Con el teclado tambien: la capa recibe el foco y Intro o Espacio abren
-   * (una tecla es activacion de usuario igual que un clic). Esc la quita. Y
-   * se va sola a los 15 segundos: una capa que se queda tapando la pagina
-   * seria peor que el problema que arregla.
-   *
-   * Estilos en linea y sin @keyframes por lo mismo que el lanzador: la
-   * pagina no es nuestra.
-   *
-   * Devuelve si se pudo poner.
-   */
-  const CAPA_ID = "ytmpip-clic-para-abrir";
-  const PLAZO_CAPA_MS = 15000;
-
-  function esperarClicParaAbrir() {
-    if (!document.body || !YTMPip.isContextValid()) return false;
-    const previa = document.getElementById(CAPA_ID);
-    if (previa) previa.remove();
-
-    const capa = document.createElement("div");
-    capa.id = CAPA_ID;
-    capa.tabIndex = 0;
-    capa.setAttribute("role", "button");
-    capa.setAttribute("aria-label", t("clic_para_abrir"));
-    capa.style.cssText = [
-      "position:fixed",
-      "inset:0",
-      "z-index:2147483646",
-      "display:flex",
-      "align-items:center",
-      "justify-content:center",
-      "background:rgba(0,0,0,.45)",
-      "cursor:pointer",
-      "outline:none"
-    ].join(";");
-
-    const tarjeta = document.createElement("div");
-    tarjeta.style.cssText = [
-      "padding:18px 26px",
-      "border-radius:14px",
-      "background:#ff0000",
-      "color:#fff",
-      "text-align:center",
-      "font:600 18px/1.3 'Segoe UI',Roboto,Arial,sans-serif",
-      "box-shadow:0 6px 24px rgba(0,0,0,.5)"
-    ].join(";");
-    const frase = document.createElement("div");
-    frase.textContent = t("clic_para_abrir");
-    const pista = document.createElement("div");
-    pista.textContent = t("esc_para_cancelar");
-    pista.style.cssText = "margin-top:6px;font-weight:400;font-size:13px;opacity:.85";
-    tarjeta.append(frase, pista);
-    capa.appendChild(tarjeta);
-
-    let plazo = null;
-    function quitar() {
-      if (plazo) clearTimeout(plazo);
-      document.removeEventListener("keydown", alTeclado, true);
-      capa.remove();
-    }
-    function abrir(event) {
-      event.preventDefault();
-      event.stopPropagation();
-      quitar();
-      openPip().catch((err) => console.error("[YTMPip] No se pudo abrir el PiP", err));
-    }
-    function alTeclado(event) {
-      if (event.key === "Escape") {
-        event.stopPropagation();
-        quitar();
-      } else if ((event.key === "Enter" || event.key === " ") && document.activeElement === capa) {
-        abrir(event);
-      }
-    }
-
-    capa.addEventListener("click", abrir);
-    document.addEventListener("keydown", alTeclado, true);
-    plazo = setTimeout(quitar, PLAZO_CAPA_MS);
-    document.body.appendChild(capa);
-    try {
-      capa.focus({ preventScroll: true });
-    } catch (err) {
-      // Sin foco la capa funciona igual con el raton.
-    }
-    return true;
-  }
-
-  /*
-   * Aqui habia un oyente de un evento "ytmpip:open-pip" en window, el
-   * «disparador secundario» del service worker. Se quito en la tanda AI:
-   * el service worker solo lo disparaba cuando PipView no existia, que es
-   * justo cuando este oyente tampoco (los dos los pone este archivo), y los
-   * eventos de window cruzan los mundos aislados, asi que cualquier script
-   * de la PAGINA podia pedir abrir la ventana. El service worker llama a
-   * PipView.open() directamente, y sin script contesta "sin-script".
-   */
-
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", ensureLauncherButton);
-  } else {
-    ensureLauncherButton();
-  }
 })(typeof self !== "undefined" ? self : globalThis);

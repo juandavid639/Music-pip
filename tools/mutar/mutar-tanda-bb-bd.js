@@ -38,14 +38,14 @@ const MUTACIONES = [
   { etiqueta: "una lectura durante un salto tambien afina", archivo: TL, de: "      } else if (candidato < desplazamiento && !medioSaltando()) {", a: "      } else if (candidato < desplazamiento) {", esperadas: 1 },
   { etiqueta: "sin el adelanto de Better Lyrics", archivo: PIP, de: "  const ADELANTO_LETRA = 0.115;", a: "  const ADELANTO_LETRA = 0;", esperadas: 2 },
   // BC
-  { etiqueta: "el recorrido no mira las palabras", archivo: PIP, de: "    if (Array.isArray(palabras) && palabras.length) {", a: "    if (false) {", esperadas: 2 },
-  { etiqueta: "sin duracion no se mide hasta la siguiente", archivo: PIP, de: "      : Number.isFinite(siguienteTime) && siguienteTime > linea.time", a: "      : false", esperadas: 1 },
+  { etiqueta: "el recorrido no mira las palabras", archivo: "src/pip/calculos.js", de: "    if (Array.isArray(palabras) && palabras.length) {", a: "    if (false) {", esperadas: 2 },
+  { etiqueta: "sin duracion no se mide hasta la siguiente", archivo: "src/pip/calculos.js", de: "      : Number.isFinite(siguienteTime) && siguienteTime > linea.time", a: "      : false", esperadas: 1 },
   { etiqueta: "la linea anterior se queda con el recorrido", archivo: PIP, de: '      lineaRecorrida.el.classList.remove("ytmpip-lyric-recorrido");\n', a: "", esperadas: 1 },
   { etiqueta: "los coros de fondo cuentan como palabras", archivo: "src/content/lyrics-reader.js", de: '      (w) => !w.closest(".blyrics-background-lyric, .blyrics-background-line")', a: "      (w) => w", esperadas: 1 },
   { etiqueta: "lo que viene no se apaga", archivo: CSS, de: ".ytmpip-lyric-active ~ .ytmpip-lyric-line {\n  opacity: 0.6;", a: ".ytmpip-lyric-active ~ .ytmpip-lyric-line {\n  opacity: 1;", esperadas: 1 },
   { etiqueta: "el texto no va en su <span>", archivo: PIP, de: "      p.appendChild(texto);\n", a: "", esperadas: 3 },
   // BD
-  { etiqueta: "la persiana no tiene topes", archivo: PIP, de: "    return Math.min(PIP_LIMITS.LYRICS_SHARE_MAX, Math.max(PIP_LIMITS.LYRICS_SHARE_MIN, fraccion));", a: "    return fraccion;", esperadas: 1 },
+  { etiqueta: "la persiana no tiene topes", archivo: "src/pip/calculos.js", de: "    return Math.min(PIP_LIMITS.LYRICS_SHARE_MAX, Math.max(PIP_LIMITS.LYRICS_SHARE_MIN, fraccion));", a: "    return fraccion;", esperadas: 1 },
   { etiqueta: "soltar no anota la persiana", archivo: PIP, de: "      if (fraccion !== null) YTMPip.Settings.anotarAltoLetra(fraccion);\n", a: "", esperadas: 1 },
   { etiqueta: "el doble clic no devuelve el alto de siempre", archivo: PIP, de: "      YTMPip.Settings.anotarAltoLetra(null);\n      aplicarAltoLetra(null);\n", a: "", esperadas: 1 },
   { etiqueta: "pasar el raton sin pulsar mueve la persiana", archivo: PIP, de: "      if (!arrastrando || !pipWindow) return;", a: "      if (!pipWindow) return;", esperadas: 1 },

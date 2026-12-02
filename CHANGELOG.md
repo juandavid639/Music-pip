@@ -4,6 +4,22 @@ Todas las novedades visibles de Music PiP, versión a versión. El número
 es el mismo `version` del `manifest.json` y el mismo del zip que se sube
 a la Chrome Web Store. Formato inspirado en [Keep a Changelog](https://keepachangelog.com/es/).
 
+## [Sin publicar]
+
+### Changed / Cambiado
+
+- **Lighter on every YouTube and Spotify tab**: the floating window's code
+  now loads only when you open it (or hover the PiP button), instead of on
+  every page. Nothing changes in how you open or use it.
+- **Más ligera en cada pestaña de YouTube y Spotify**: el código de la
+  ventana flotante se carga solo al abrirla (o al pasar el ratón por el
+  botón PiP), en lugar de en cada página. Abrirla y usarla funciona igual.
+- **Smaller download**: the extension now ships without the code comments
+  (they stay in the source), so the package is less than half the size.
+- **Descarga más pequeña**: la extensión se publica sin los comentarios
+  del código (siguen en el código fuente), y el paquete pesa menos de la
+  mitad.
+
 ## [1.4.0] — 2026-10-21
 
 ### Changed / Cambiado

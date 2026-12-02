@@ -16,31 +16,31 @@ const PRUEBAS = ["tests/unit/pip-lanzador.test.js"];
 const MUTACIONES = [
   {
     etiqueta: "destacarLanzador no crea el boton si no esta",
-    archivo: "src/pip/pip.js",
+    archivo: "src/content/lanzador.js",
     de: "  function destacarLanzador() {\n    ensureLauncherButton();",
     a: "  function destacarLanzador() {"
   },
   {
     etiqueta: "destacarLanzador miente: dice que si aunque no haya boton",
-    archivo: "src/pip/pip.js",
+    archivo: "src/content/lanzador.js",
     de: "    if (!btn) return false;",
     a: "    if (!btn) return true;"
   },
   {
     etiqueta: "se cae la guarda de animate (revienta donde no hay Web Animations)",
-    archivo: "src/pip/pip.js",
+    archivo: "src/content/lanzador.js",
     de: '    if (typeof btn.animate !== "function") return true;',
     a: ";"
   },
   {
     etiqueta: "el parpadeo ocurre una sola vez y se pierde de vista",
-    archivo: "src/pip/pip.js",
+    archivo: "src/content/lanzador.js",
     de: "{ duration: 600, iterations: 3 }",
     a: "{ duration: 600, iterations: 1 }"
   },
   {
     etiqueta: "la animacion se queda con un solo fotograma",
-    archivo: "src/pip/pip.js",
+    archivo: "src/content/lanzador.js",
     de: '        { transform: "scale(1)", boxShadow: "0 2px 8px rgba(0,0,0,.5)" },\n        { transform: "scale(1.18)", boxShadow: "0 0 0 12px rgba(241,90,90,.35)" },\n        { transform: "scale(1)", boxShadow: "0 2px 8px rgba(0,0,0,.5)" }',
     a: '        { transform: "scale(1)" }'
   },
@@ -54,7 +54,7 @@ const MUTACIONES = [
   {
     etiqueta: "PipView deja de exponer destacarLanzador al service worker",
     archivo: "src/pip/pip.js",
-    de: "    destacarLanzador: destacarLanzador,",
+    de: "    destacarLanzador: Lanzador ? Lanzador.destacarLanzador : nada,",
     a: ""
   },
   {

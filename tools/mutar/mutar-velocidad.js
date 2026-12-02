@@ -55,25 +55,25 @@ const MUTACIONES = [
   },
   {
     etiqueta: "el ciclo ignora donde esta la musica y siempre arranca de 1x",
-    archivo: "src/pip/pip.js",
+    archivo: "src/pip/calculos.js",
     de: "    const i = PLAYBACK_RATES.indexOf(actual);",
     a: "    const i = PLAYBACK_RATES.indexOf(PLAYBACK_RATE_NORMAL);"
   },
   {
     etiqueta: "el ciclo no da la vuelta (la ultima velocidad deja el boton muerto)",
-    archivo: "src/pip/pip.js",
+    archivo: "src/pip/calculos.js",
     de: "    return PLAYBACK_RATES[(i + 1) % PLAYBACK_RATES.length];",
     a: "    return PLAYBACK_RATES[i + 1];"
   },
   {
     etiqueta: "el ciclo se salta una posicion",
-    archivo: "src/pip/pip.js",
+    archivo: "src/pip/calculos.js",
     de: "    return PLAYBACK_RATES[(i + 1) % PLAYBACK_RATES.length];",
     a: "    return PLAYBACK_RATES[(i + 2) % PLAYBACK_RATES.length];"
   },
   {
     etiqueta: "el numero se escribe como un programador y no como se lee",
-    archivo: "src/pip/pip.js",
+    archivo: "src/pip/calculos.js",
     de: '    return String(rate).replace(".", t("separador_decimal")) + "×";',
     a: '    return String(rate) + "x";'
   },

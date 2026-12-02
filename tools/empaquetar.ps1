@@ -8,6 +8,10 @@
 # declarado aqui simplemente no viaja.
 #
 # Uso:  powershell -ExecutionPolicy Bypass -File tools\empaquetar.ps1
+#       ... -ConComentarios   (el zip lleva los .js y .css tal cual, para
+#                              depurar un fallo que solo sale empaquetado)
+
+param([switch]$ConComentarios)
 
 $ErrorActionPreference = "Stop"
 
@@ -46,6 +50,21 @@ foreach ($item in $incluir) {
 foreach ($patron in $descartar) {
   Get-ChildItem $staging -Recurse -Filter $patron -Force -ErrorAction SilentlyContinue |
     Remove-Item -Force -ErrorAction SilentlyContinue
+}
+
+# ---- Sin comentarios (1.5.0) ---------------------------------------------
+# Solo en la copia de staging: src/ no se toca. La herramienta comprueba
+# que cada .js sin comentarios dice exactamente lo mismo (mismo arbol
+# sintactico) y, si alguno no pasa, no escribe nada y sale con error: un
+# paquete que no se puede verificar no se publica. Ver
+# tools/quitar-comentarios.js.
+if ($ConComentarios) {
+  Write-Host "  con comentarios (-ConComentarios)"
+} else {
+  node (Join-Path $PSScriptRoot "quitar-comentarios.js") $staging
+  if ($LASTEXITCODE -ne 0) {
+    throw "No se pudieron quitar los comentarios sin cambiar el codigo. Revisa la salida de arriba."
+  }
 }
 
 # ---- Verificacion ------------------------------------------------------

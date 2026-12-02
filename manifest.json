@@ -30,10 +30,6 @@
         "src/shared/messages.js",
         "src/shared/ecualizador.js",
         "src/shared/settings.js",
-        "src/shared/paleta.js",
-        "src/shared/color-fuente.js",
-        "src/shared/formas-espectro.js",
-        "src/shared/iconos.js",
         "src/shared/state.js",
         "src/content/adapter-registry.js",
         "src/content/youtube-music-adapter.js",
@@ -49,9 +45,8 @@
         "src/content/ecualizador-por-cancion.js",
         "src/content/lyrics-reader.js",
         "src/content/audio-grafo.js",
-        "src/content/audio-spectrum.js",
-        "src/content/content-script.js",
-        "src/pip/pip.js"
+        "src/content/lanzador.js",
+        "src/content/content-script.js"
       ],
       "run_at": "document_idle"
     }

@@ -2,7 +2,7 @@
  * Pruebas del INTERRUPTOR DE CAPACIDADES: la ventana esconde los mandos
  * que el sitio no puede atender.
  *
- * EL SUELTO CONFESADO en el README de la tanda 3: "la ventana ofrece
+ * EL SUELTO CONFESADO en la tanda 3 (docs/decisiones/012-el-adaptador-de-spotify.md): "la ventana ofrece
  * volumen, silencio, velocidad y saltos aunque en Spotify escriban sobre
  * un medio que no existe" (medido: CERO <video>/<audio> con musica
  * sonando; el unico video ocasional es el Canvas, un bucle mudo de
@@ -73,6 +73,9 @@ function ventana(fixture, url) {
     "src/content/player-controller.js",
     "src/content/audio-spectrum.js",
     "src/shared/iconos.js",
+    "src/pip/calculos.js",
+    "src/pip/atajos.js",
+    "src/content/lanzador.js",
     "src/pip/pip.js"
   );
 
@@ -377,6 +380,9 @@ test("sin YTMPip.Capacidades publicado todo queda como antes", () => {
     "src/content/player-controller.js",
     "src/content/audio-spectrum.js",
     "src/shared/iconos.js",
+    "src/pip/calculos.js",
+    "src/pip/atajos.js",
+    "src/content/lanzador.js",
     "src/pip/pip.js"
   );
   delete win.YTMPip.Capacidades;

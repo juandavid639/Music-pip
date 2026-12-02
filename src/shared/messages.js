@@ -22,6 +22,9 @@
     // content-script -> service-worker (documentPictureInPicture no soportado)
     OPEN_FALLBACK_WINDOW: "OPEN_FALLBACK_WINDOW",
 
+    // lanzador -> service-worker: inyecta la ventana (carga perezosa)
+    CARGAR_VENTANA: "CARGAR_VENTANA",
+
     // content-script -> service-worker (registro de pestaña activa)
     CONTENT_SCRIPT_READY: "CONTENT_SCRIPT_READY",
 

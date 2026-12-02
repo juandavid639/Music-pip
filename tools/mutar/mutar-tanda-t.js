@@ -101,26 +101,26 @@ const MUTACIONES = [
     "a": "        .then(() => sendResponse({ ok: true }));"
   },
   {
-    "etiqueta": "pip.js: el huerfano tambien pone y roba boton",
-    "archivo": "src/pip/pip.js",
+    "etiqueta": "lanzador.js: el huerfano tambien pone y roba boton",
+    "archivo": "src/content/lanzador.js",
     "de": "    if (!document.body || !YTMPip.isContextValid()) return;",
     "a": "    if (!document.body) return;"
   },
   {
-    "etiqueta": "pip.js: la comprobacion de siempre, sin adoptar (la 1.0.1)",
-    "archivo": "src/pip/pip.js",
+    "etiqueta": "lanzador.js: la comprobacion de siempre, sin adoptar (la 1.0.1)",
+    "archivo": "src/content/lanzador.js",
     "de": "    if (existente && existente === lanzadorPropio) return;",
     "a": "    if (existente) return;"
   },
   {
-    "etiqueta": "pip.js: adopta añadiendo en vez de sustituir (dos botones)",
-    "archivo": "src/pip/pip.js",
+    "etiqueta": "lanzador.js: adopta añadiendo en vez de sustituir (dos botones)",
+    "archivo": "src/content/lanzador.js",
     "de": "    if (existente) existente.replaceWith(btn);\n    else document.body.appendChild(btn);",
     "a": "    document.body.appendChild(btn);"
   },
   {
-    "etiqueta": "pip.js: no recuerda cual es el suyo (lo rehace en cada mutacion)",
-    "archivo": "src/pip/pip.js",
+    "etiqueta": "lanzador.js: no recuerda cual es el suyo (lo rehace en cada mutacion)",
+    "archivo": "src/content/lanzador.js",
     "de": "    lanzadorPropio = btn;\n",
     "a": ""
   },
