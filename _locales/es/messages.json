@@ -719,6 +719,12 @@
   "volver_al_sitio": {
     "message": "Volver a $1"
   },
+  "volver": {
+    "message": "Volver"
+  },
+  "abre_tu_musica": {
+    "message": "Abre tu música en una pestaña:"
+  },
   "sitio_cambio": {
     "message": "El sitio cambió: algunos mandos pueden no responder"
   },

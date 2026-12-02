@@ -296,6 +296,42 @@ button:focus-visible {
 
 /* ---------- Abrir la ventana ---------- */
 
+/*
+ * Los accesos a los sitios cuando no hay música (1.5.0): las mismas
+ * pastillas que la página de bienvenida, en pequeño.
+ */
+.ytmpip-popup-sitios p {
+  margin: 0 0 6px;
+  font-size: 12px;
+  color: var(--text-dim);
+}
+
+.ytmpip-popup-sitios-enlaces {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.ytmpip-popup-sitios-enlaces a {
+  color: var(--text);
+  text-decoration: none;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 4px 10px;
+  font-size: 12px;
+  font-weight: 600;
+  background: var(--surface);
+}
+
+.ytmpip-popup-sitios-enlaces a:hover {
+  border-color: var(--accent);
+}
+
+.ytmpip-popup-sitios-enlaces a:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
 .ytmpip-popup-primary {
   width: 100%;
   min-height: 38px;

@@ -299,8 +299,19 @@
         />
       </div>
 
+      <!--
+        LOS GRUPOS (1.5.0). Ocho mandos pequeños seguidos se leían como una
+        sola tira; partidos en lo que son —el orden de la cola, el tiempo,
+        el sonido— con una raya fina entre medias se encuentran de un
+        vistazo. Un grupo cuyos botones esconde el sitio (Spotify sin
+        velocidad ni ecualizador) se esconde entero con su raya: ver
+        .ytmpip-grupo en pip.css.
+      -->
+      <span class="ytmpip-grupo">
       <button id="ytmpip-shuffle" class="ytmpip-icon-button" type="button" aria-label="Reproducción aleatoria" data-t-aria="reproduccion_aleatoria" title="Aleatorio" data-t-title="aleatorio" data-ico="aleatorio">🔀</button>
       <button id="ytmpip-repeat" class="ytmpip-icon-button" type="button" aria-label="Repetir" data-t-aria="repetir" title="Repetir" data-t-title="repetir" data-ico="repetir">🔁</button>
+      </span>
+      <span class="ytmpip-grupo">
       <!--
         VELOCIDAD. Sin `data-ico` y con texto dentro, por la misma razón que
         "Aa": lo que hay que enseñar es un NÚMERO, y no existe un dibujo que
@@ -328,6 +339,8 @@
         ecualizador: encendido o apagado, sin medias tintas.
       -->
       <button id="ytmpip-sleep" class="ytmpip-icon-button ytmpip-sleep" type="button" aria-label="Temporizador de apagado: apagado" data-t-aria="temporizador_apagado" title="Temporizador de apagado" data-t-title="temporizador" aria-pressed="false" data-ico="luna">🌙</button>
+      </span>
+      <span class="ytmpip-grupo">
       <!--
         ECUALIZADOR. Es un INTERRUPTOR, no una rueda de ajustes: enciende y
         apaga, y al encender vuelve al último ajuste que hubo. La rueda —ir
@@ -381,6 +394,7 @@
         lo quita render() con cada estado.
       -->
       <button id="ytmpip-eq-pin" class="ytmpip-icon-button" type="button" aria-label="Fijar el ecualizador a esta canción" data-t-aria="fijar_ecualizador" title="Fijar el ecualizador a esta canción" data-t-title="fijar_ecualizador" aria-pressed="false" data-ico="chincheta" disabled>📌</button>
+      </span>
     </div>
 
     <div class="ytmpip-secondary-actions">
@@ -394,13 +408,14 @@
       -->
       <button id="ytmpip-queue-toggle" type="button" aria-label="Mostrar u ocultar la cola de reproducción" data-t-aria="mostrar_ocultar_cola" aria-expanded="false" data-t="siguientes">Siguientes</button>
       <!--
-        SIN marcas data-t a propósito: el rótulo lleva el nombre del sitio
-        («Volver a Spotify» en Spotify) y lo compone pip.js con
-        t("volver_al_sitio", [nombre del registro]); una marca lo pisaría
-        con el texto plano del catálogo. El texto escrito es la reserva por
-        si el registro no está.
+        SIN marcas data-t a propósito: el rótulo entero lleva el nombre del
+        sitio («Volver a Spotify» en Spotify) y lo compone pip.js con
+        t("volver_al_sitio", [nombre del registro]) para el aria-label y el
+        title; lo que se ve es solo «Volver», que sí cabe en un tercio de
+        fila (1.5.0). Lo escrito aquí es la reserva por si el registro no
+        está.
       -->
-      <button id="ytmpip-back-to-tab" type="button" aria-label="Volver a YouTube Music">Volver a YouTube Music</button>
+      <button id="ytmpip-back-to-tab" type="button" aria-label="Volver a YouTube Music" title="Volver a YouTube Music">Volver</button>
     </div>
 
     <section id="ytmpip-queue-panel" class="ytmpip-queue-panel" hidden aria-label="Próximas canciones" data-t-aria="proximas_canciones">

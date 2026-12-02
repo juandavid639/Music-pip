@@ -1118,6 +1118,29 @@ button:has(.ytmpip-ico) {
   flex-shrink: 0;
 }
 
+/*
+ * Los grupos de la fila (1.5.0): dentro, los botones van más juntos; entre
+ * grupos, una raya fina del color del borde. La raya es el borde izquierdo
+ * del grupo, así que se va con él.
+ *
+ * Un grupo sin ningún botón visible (el sitio los esconde todos: Spotify no
+ * tiene velocidad ni ecualizador) se esconde entero, raya incluida. :has()
+ * es de Chrome 105, y Document PiP de la 116: dentro de la ventana siempre
+ * existe.
+ */
+.ytmpip-grupo {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding-left: 6px;
+  border-left: 1px solid var(--ytmpip-border);
+  flex-shrink: 0;
+}
+
+.ytmpip-grupo:not(:has(> :not([hidden]))) {
+  display: none;
+}
+
 .ytmpip-icon-button {
   width: 28px;
   height: 28px;

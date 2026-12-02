@@ -719,6 +719,12 @@
   "volver_al_sitio": {
     "message": "Back to $1"
   },
+  "volver": {
+    "message": "Back"
+  },
+  "abre_tu_musica": {
+    "message": "Open your music in a tab:"
+  },
   "sitio_cambio": {
     "message": "The site changed: some controls may not respond"
   },

@@ -459,12 +459,22 @@
      * lo que cada sitio declara de si mismo. Sin registro publicado (un
      * banco montado a pelo) se queda el español del HTML, que es el plan
      * B de siempre.
+     *
+     * Lo que se VE es solo «Volver» (1.5.0): el boton comparte fila con
+     * «Letras» y «Siguientes» a un tercio del ancho, y «Volver a YouTube
+     * Music» salia cortado con puntos suspensivos en TODOS los tamaños de
+     * la ventana. El rotulo entero se queda donde cabe: en el aria-label,
+     * que es lo que lee un lector de pantalla, y en el title, que es lo
+     * que se ve al pasar el raton.
      */
     const registro = YTMPip.Adaptadores && YTMPip.Adaptadores.activo ? YTMPip.Adaptadores.activo() : null;
-    if (els.backToTab && registro && registro.nombre) {
-      const rotuloDeVolver = t("volver_al_sitio", [registro.nombre]);
-      els.backToTab.textContent = rotuloDeVolver;
-      els.backToTab.setAttribute("aria-label", rotuloDeVolver);
+    if (els.backToTab) {
+      els.backToTab.textContent = t("volver");
+      if (registro && registro.nombre) {
+        const rotuloDeVolver = t("volver_al_sitio", [registro.nombre]);
+        els.backToTab.setAttribute("aria-label", rotuloDeVolver);
+        els.backToTab.title = rotuloDeVolver;
+      }
     }
 
     /*

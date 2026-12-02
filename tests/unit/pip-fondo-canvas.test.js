@@ -323,10 +323,17 @@ test("el rotulo de volver dice el sitio que toca", () => {
   const spotify = ventana();
   const rotuloSpotify = spotify.win.chrome.i18n.getMessage("volver_al_sitio", ["Spotify"]);
   assert.strictEqual(rotuloSpotify, "Volver a Spotify", "premisa: la clave con hueco existe");
-  assert.strictEqual(spotify.volver.textContent, rotuloSpotify);
   assert.strictEqual(spotify.volver.getAttribute("aria-label"), rotuloSpotify);
+  assert.strictEqual(spotify.volver.title, rotuloSpotify);
+  /*
+   * Lo que se VE es solo «Volver» (1.5.0): el rotulo entero salia cortado
+   * en todos los tamaños. El sitio sigue diciendose donde cabe: aria-label
+   * y title.
+   */
+  assert.strictEqual(spotify.volver.textContent, "Volver");
 
   // Y en YouTube Music sigue diciendo lo de siempre, ahora por el registro.
   const ytm = ventana("controles-completos.html", null);
-  assert.strictEqual(ytm.volver.textContent, "Volver a YouTube Music");
+  assert.strictEqual(ytm.volver.getAttribute("aria-label"), "Volver a YouTube Music");
+  assert.strictEqual(ytm.volver.textContent, "Volver");
 });

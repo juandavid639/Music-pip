@@ -548,3 +548,38 @@ test("sin Document PiP (tanda AF), el menu dice que el mismo es la ventana de re
   await m.asentar();
   assert.match(m.estado.textContent, /respaldo/);
 });
+
+/* ------------------------------------------------------------------
+ * Sin música, un camino (1.5.0)
+ * ------------------------------------------------------------------ */
+
+test("SIN PESTAÑA el menu enseña a donde ir: los tres sitios, en pestaña nueva", async () => {
+  const m = menu({ connected: false });
+  await m.asentar();
+  const sitios = m.$("ytmpip-popup-sitios");
+  assert.strictEqual(sitios.hidden, false);
+  const enlaces = Array.from(sitios.querySelectorAll("a"));
+  assert.deepStrictEqual(
+    enlaces.map((a) => a.getAttribute("href")),
+    ["https://music.youtube.com/", "https://www.youtube.com/", "https://open.spotify.com/"]
+  );
+  for (const a of enlaces) {
+    assert.strictEqual(a.getAttribute("target"), "_blank");
+    assert.strictEqual(a.getAttribute("rel"), "noopener");
+  }
+  assert.strictEqual(sitios.querySelector("p").textContent, "Abre tu música en una pestaña:");
+});
+
+test("con musica los accesos se van: el menu es para la cancion que suena", async () => {
+  const m = menu(SONANDO);
+  await m.asentar();
+  assert.strictEqual(m.$("ytmpip-popup-sitios").hidden, true);
+});
+
+test("los accesos salen de la misma lista que el service worker: ningun sitio de mas ni de menos", () => {
+  const { win } = crearEntorno();
+  cargar(win, "src/shared/constants.js");
+  const html = fs.readFileSync(path.join(RAIZ, "src/popup/popup.html"), "utf8");
+  const enlaces = [...html.matchAll(/<a href="(https:\/\/[^"]+)" target="_blank"/g)].map((m) => m[1]);
+  assert.deepStrictEqual(enlaces, Array.from(win.YTMPip.CONSTANTS.SITIOS_SOPORTADOS, (s) => s.prefijo));
+});

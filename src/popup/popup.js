@@ -18,7 +18,8 @@
     playPause: document.getElementById("ytmpip-popup-play-pause"),
     next: document.getElementById("ytmpip-popup-next"),
     previous: document.getElementById("ytmpip-popup-previous"),
-    openPip: document.getElementById("ytmpip-popup-open-pip")
+    openPip: document.getElementById("ytmpip-popup-open-pip"),
+    sitios: document.getElementById("ytmpip-popup-sitios")
   };
 
   /*
@@ -126,6 +127,8 @@
     els.playPause.disabled = sinPestana;
     els.next.disabled = sinPestana;
     els.previous.disabled = sinPestana;
+    // Y en su lugar, a donde ir (1.5.0): los accesos solo sin pestaña.
+    if (els.sitios) els.sitios.hidden = !sinPestana;
   }
 
   function refreshState() {
